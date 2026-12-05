@@ -266,6 +266,11 @@ PROFILE_TITLES = {"temp": "T (°C)", "salt": "S", "sig0": "σθ (kg/m³)", "N2":
                   "SA": "SA (g/kg)", "TmTf": "T−T_f (°C)", "logN2": "log₁₀N²"}
 
 
+def fmt(v, spec, unit=""):
+    """Number for display, or an en dash when it is missing."""
+    return f"{v:{spec}}{unit}" if v is not None and np.isfinite(v) else "–"
+
+
 def short_title(v):
     if v in PROFILE_TITLES:
         return PROFILE_TITLES[v]
@@ -918,8 +923,11 @@ def profiles(sel, pvars, pmin, pmax, itp, *pvals):
     j = sel[-1]
     info = [html.B(f"#{d.profile_id[j]}"), f" · {d.time[j]:%Y-%m-%d %H:%M} · {d.lat[j]:.2f}°N {d.lon[j]:.2f}°E",
             html.Br(),
-            f"MLD {ser['MLD'][j]:.1f} m · ML S {ser['ML_S'][j]:.3f} · ML T {ser['ML_T'][j]:.3f} °C · "
-            f"deepening potential to S={pt[2]:g}: {ser['ML_deepening_abs'][j]:.1f} m · dashed lines = MLD"]
+            f"MLD {fmt(ser['MLD'][j], '.1f', ' m')} · ML S {fmt(ser['ML_S'][j], '.3f')} · "
+            f"ML T {fmt(ser['ML_T'][j], '.3f', ' °C')} · deepening potential to S={pt[2]:g}: "
+            f"{fmt(ser['ML_deepening_abs'][j], '.1f', ' m')} · dashed lines = MLD"]
+    if not np.isfinite(ser["MLD"][j]):
+        info.append(html.Span(" (profile doesn't reach the surface layer)", className="warn"))
     fig.update_layout(template=TEMPLATE, margin=dict(l=48, r=10, t=22, b=24 + 18 * (len(sel) > 1)),
                       legend=dict(orientation="h", y=-0.05, yanchor="top", font=dict(size=10)))
     fig.update_annotations(font_size=11)

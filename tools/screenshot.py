@@ -19,7 +19,6 @@ from playwright.sync_api import sync_playwright
 ROOT = Path(__file__).resolve().parent.parent
 OUT = Path(sys.argv[1] if len(sys.argv) > 1 else ROOT / "docs" / "screenshot.png")
 INSTRUMENT = "itp120"
-PROFILES = [0, 700]
 W, H = 1600, 900
 
 
@@ -27,6 +26,19 @@ def free_port() -> int:
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0))
         return s.getsockname()[1]
+
+
+def pick_profiles() -> list[int]:
+    """The first profile plus a full-depth one from mid-deployment (some casts start well below the surface)."""
+    sys.path.insert(0, str(ROOT))
+    import numpy as np
+    import itp_data  # the server process has already downloaded and cached the instrument
+
+    d = itp_data.load_itp(INSTRUMENT)
+    n = len(d.time)
+    surface = np.isfinite(d.salt[:15]).any(0) & np.isfinite(d.salt[300:400]).any(0)
+    mid = next(j for j in list(range(n // 2, n)) + list(range(n // 2)) if surface[j])
+    return [int(next(j for j in range(n) if surface[j])), int(mid)]
 
 
 def main():
@@ -51,12 +63,13 @@ def main():
             page.wait_for_function(
                 "() => { const g = document.querySelector('#sections .js-plotly-plot');"
                 " return g && g.data && g.data.length > 1; }", timeout=300_000)
+            profiles = pick_profiles()
             page.evaluate("window.dash_clientside.set_props('hold', {value: ['hold']})")
             page.wait_for_timeout(500)
-            page.evaluate(f"window.dash_clientside.set_props('sel', {{data: {PROFILES}}})")
+            page.evaluate(f"window.dash_clientside.set_props('sel', {{data: {profiles}}})")
             page.wait_for_function(
                 "() => { const g = document.querySelector('#profiles .js-plotly-plot');"
-                f" return g && g.data && g.data.length >= {len(PROFILES)}; }}", timeout=120_000)
+                f" return g && g.data && g.data.length >= {len(profiles)}; }}", timeout=120_000)
             page.wait_for_timeout(3000)  # let every panel finish drawing
             OUT.parent.mkdir(parents=True, exist_ok=True)
             page.screenshot(path=str(OUT))
