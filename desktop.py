@@ -20,6 +20,8 @@ from pathlib import Path
 import webview
 
 APP_TITLE = "ITP Viewer"
+# Bundled next to the code (sys._MEIPASS in the packaged app)
+ICON = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent)) / "icon" / "itp_viewer.png"
 LOG_FILE = Path.home() / ".itp_viewer" / "desktop.log"
 
 LOADING_HTML = """<!doctype html>
@@ -196,7 +198,8 @@ def main():
     port = int(os.environ.get("ITP_VIEWER_PORT") or _free_port())
     window = webview.create_window(APP_TITLE, html=LOADING_HTML, width=1600, height=950, min_size=(1000, 650),
                                    background_color="#0d1117", text_select=True)
-    webview.start(_serve, (window, port), private_mode=False)
+    # On Windows the window and taskbar use the .exe's icon; this sets it on Linux (GTK/Qt)
+    webview.start(_serve, (window, port), private_mode=False, icon=str(ICON) if ICON.exists() else None)
     # The window is closed: the server thread is a daemon, so the process exits here
 
 

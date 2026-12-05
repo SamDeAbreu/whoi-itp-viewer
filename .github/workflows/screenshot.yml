@@ -1,0 +1,35 @@
+name: README screenshot
+
+# Takes docs/screenshot.png of the running app in headless Chromium and uploads it as an artifact.
+# Runs when the screenshot script changes, or by hand from the Actions tab.
+on:
+  push:
+    paths:
+      - tools/screenshot.py
+      - .github/workflows/screenshot.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  screenshot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install
+        run: |
+          pip install -r requirements.txt playwright
+          python -m playwright install --with-deps chromium
+      - name: Take screenshot
+        run: python tools/screenshot.py docs/screenshot.png
+      - uses: actions/upload-artifact@v4
+        with:
+          name: screenshot
+          path: docs/screenshot.png
+          retention-days: 14

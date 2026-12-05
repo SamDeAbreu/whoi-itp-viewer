@@ -21,12 +21,14 @@ args = [
     str(HERE / "desktop.py"),
     "--name", NAME,
     "--windowed",                 # no console window
+    "--icon", str(HERE / "icon" / "itp_viewer.ico"),
     "--noconfirm", "--clean",
     "--distpath", str(HERE / "dist"),
     "--workpath", str(HERE / "build"),
     "--specpath", str(HERE / "build"),
     # The app's own stylesheet; Dash serves it from <app folder>/assets
     "--add-data", f"{HERE / 'assets'}{os.pathsep}assets",
+    "--add-data", f"{HERE / 'icon'}{os.pathsep}icon",
     # Packages that load JavaScript bundles, data tables or compiled extensions at run time
     "--collect-all", "dash",
     "--collect-all", "plotly",
