@@ -185,6 +185,33 @@ def self_test() -> int:
         return 1
 
 
+def _window_icon():
+    """Icon for webview.start. On Windows, WinForms only accepts .ico files (a PNG crashes it with
+    System.ArgumentException in System.Drawing.Icon) and without one it uses the .exe's embedded icon, which
+    is ours. So pass nothing there; GTK/Qt on Linux take the PNG."""
+    if os.name == "nt":
+        return None
+    return str(ICON) if ICON.exists() else None
+
+
+def _window_test(window, port: int):
+    """--window-test: open the real window, wait until the app's page is running inside it, then quit.
+    Exit code 0 = the window and page work. Used by CI on the packaged .exe."""
+    _serve(window, port)
+    ok = False
+    for _ in range(120):
+        time.sleep(1)
+        try:
+            if window.evaluate_js("document.getElementById('itp') ? 'ready' : 'waiting'") == "ready":
+                ok = True
+                break
+        except Exception:  # noqa: BLE001 - page still loading
+            pass
+    print("WINDOW-TEST OK: window opened and the app page loaded" if ok
+          else "WINDOW-TEST FAILED: the app page did not load in the window", flush=True)
+    os._exit(0 if ok else 1)
+
+
 def main():
     _redirect_output()
     cleared = _unblock_bundle()
@@ -198,8 +225,9 @@ def main():
     port = int(os.environ.get("ITP_VIEWER_PORT") or _free_port())
     window = webview.create_window(APP_TITLE, html=LOADING_HTML, width=1600, height=950, min_size=(1000, 650),
                                    background_color="#0d1117", text_select=True)
-    # On Windows the window and taskbar use the .exe's icon; this sets it on Linux (GTK/Qt)
-    webview.start(_serve, (window, port), private_mode=False, icon=str(ICON) if ICON.exists() else None)
+    func = _window_test if "--window-test" in sys.argv else _serve
+    print("Opening window", flush=True)
+    webview.start(func, (window, port), private_mode=False, icon=_window_icon())
     # The window is closed: the server thread is a daemon, so the process exits here
 
 
