@@ -17,6 +17,23 @@ On first start the app scans `https://scienceweb.whoi.edu/itp/data/` to find eve
 ITP, its data are downloaded once (a few MB, 5–25 s) and cached in `~/.itp_viewer/itpNN.npz`. After that it
 loads instantly. To refresh, delete that folder.
 
+## Desktop app
+
+The viewer can also run as a normal desktop app in its own window, with no browser tab or address bar.
+
+- **Download (Windows, no Python needed):** each push to GitHub builds `ITP Viewer.exe` on GitHub's Windows machines.
+  Open the repo's **Actions** tab, pick the latest "Build desktop app" run and download **ITP-Viewer-windows** from
+  its Artifacts section. Tagged versions (`v1.0.0`, …) are also attached to the **Releases** page. Unzip it and run
+  `ITP Viewer.exe`. The app isn't code-signed, so the first time Windows may say "Windows protected your PC". Choose
+  **More info → Run anyway**.
+- **From source:** `pip install -r requirements.txt -r requirements-desktop.txt`, then `python desktop.py`.
+- **Build the .exe yourself:** `python build_exe.py`. The output is `dist/ITP Viewer/`, about 300 MB.
+
+The window first shows a loading screen while it fetches the instrument list. The app runs on a private local port
+and quits when you close the window. CSV downloads and the WHOI link work as in the browser. If it fails to start,
+the details are in `~/.itp_viewer/desktop.log`. `python desktop.py --self-test` checks the whole stack without
+opening a window; CI runs it on the packaged `.exe`.
+
 ## What's on screen
 
 Everything fits on one screen with no page scrolling. The top row has the sections with the profiles beside them.
@@ -90,6 +107,8 @@ All quantities use TEOS-10 (`gsw`).
 - `itp_data.py`: catalog, download, parsing of `itpNNgrdMMMM.dat`, gridding and caching
 - `derived.py`: TEOS-10 and mixed-layer calculations
 - `app.py`: Dash layout and callbacks
+- `desktop.py`: native-window launcher and `--self-test`; `build_exe.py`: PyInstaller build;
+  `.github/workflows/build-desktop.yml`: cloud build of the Windows app
 - `assets/style.css`: styling
 
 Data: Ice-Tethered Profiler program, Woods Hole Oceanographic Institution, https://www2.whoi.edu/site/itp/.

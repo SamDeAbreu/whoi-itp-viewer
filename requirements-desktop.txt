@@ -1,0 +1,4 @@
+# Extra packages for the desktop app (desktop.py) and for building the .exe (build_exe.py)
+pywebview>=5.0
+waitress>=3.0
+pyinstaller>=6.6
