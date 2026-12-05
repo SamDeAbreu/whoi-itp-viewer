@@ -27,7 +27,7 @@ The viewer can also run as a normal desktop app in its own window, with no brows
   `ITP Viewer.exe`. The app isn't code-signed, so the first time Windows may say "Windows protected your PC". Choose
   **More info → Run anyway**.
 - **From source:** `pip install -r requirements.txt -r requirements-desktop.txt`, then `python desktop.py`.
-- **Build the .exe yourself:** `python build_exe.py`. The output is `dist/ITP Viewer/`, about 300 MB.
+- **Build the .exe yourself:** `python build_exe.py`. The output is `dist/ITP Viewer/`, about 165 MB (about 60 MB zipped).
 
 The window first shows a loading screen while it fetches the instrument list. The app runs on a private local port
 and quits when you close the window. CSV downloads and the WHOI link work as in the browser. If it fails to start,
