@@ -16,7 +16,7 @@ in one dark-themed window.
 
 ### [⬇ Download for Windows](https://github.com/SamDeAbreu/whoi-itp-viewer/releases/latest/download/ITP-Viewer-windows.zip)
 
-<sub>No Python needed · ~63 MB zip · or run it from source on any OS, see below</sub>
+<sub>No Python needed · ~64 MB zip · or run it from source on any OS, see below</sub>
 
 <br>
 
