@@ -508,9 +508,17 @@ def set_window(itp, sval, sdate, edate, _all, rel, win):
     d = io_itp.load_itp(itp)
     t0 = d.time[0].normalize()
     ndays = int(np.ceil((d.time[-1] - t0) / DAY)) or 1
-    trig = ctx.triggered_id
+    # Several inputs can fire together (e.g. a new instrument loads while the section reports its first
+    # "autosize" relayout). Loading or "All dates" must win, or the date bar is left empty.
+    fired = set(ctx.triggered_prop_ids.values())
+    trig = ("loaded" if "loaded" in fired else "dates-all" if "dates-all" in fired else ctx.triggered_id)
+    if trig == "loaded" and win and win.get("itp") == itp:
+        trig = "keep"  # same instrument re-announced: keep the current window
     a, b = 0, ndays
-    if trig == "tslider" and sval:
+    if trig == "keep":
+        a = int((pd.Timestamp(win["t0"]) - t0) / DAY)
+        b = int((pd.Timestamp(win["t1"]) - t0) / DAY)
+    elif trig == "tslider" and sval:
         a, b = sval
     elif trig == "dates":
         a = int((pd.Timestamp(sdate) - t0) / DAY) if sdate else 0

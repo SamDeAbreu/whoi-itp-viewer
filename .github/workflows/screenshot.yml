@@ -1,12 +1,14 @@
 name: README screenshot
 
 # Takes docs/screenshot.png of the running app in headless Chromium and uploads it as an artifact.
-# Runs when the screenshot script changes, or by hand from the Actions tab.
+# Runs when the app's interface or the screenshot script changes, or by hand from the Actions tab.
 on:
   push:
     paths:
       - tools/screenshot.py
       - .github/workflows/screenshot.yml
+      - app.py
+      - assets/**
   workflow_dispatch:
 
 permissions:
