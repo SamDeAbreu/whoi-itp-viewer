@@ -4,7 +4,7 @@ name: Build desktop app
 # Download it from the run's "Artifacts" section, or (for a v* tag) from the repo's Releases page.
 on:
   push:
-    branches: [main, "feature/**"]
+    branches: [main, "feature/**", "fix/**"]
     tags: ["v*"]
   pull_request:
   workflow_dispatch:
