@@ -62,6 +62,28 @@ def _redirect_output():
         sys.stdout = sys.stderr = log
 
 
+def _unblock_bundle() -> int:
+    """Remove Windows' "downloaded from the internet" mark from the app's own files.
+
+    Unzipping a downloaded zip tags every file with a Zone.Identifier stream. .NET Framework then refuses to
+    load the bundled pythonnet DLL that the WebView2 window needs ("Failed to resolve
+    Python.Runtime.Loader.Initialize"). The user already chose to run the .exe, so its own folder is trusted.
+    Set ITP_VIEWER_NO_UNBLOCK=1 to skip (CI uses that to check the problem is reproduced).
+    """
+    if os.name != "nt" or not getattr(sys, "frozen", False) or os.environ.get("ITP_VIEWER_NO_UNBLOCK"):
+        return 0
+    root = Path(sys.executable).resolve().parent
+    cleared = 0
+    for f in root.rglob("*"):
+        if f.suffix.lower() in (".dll", ".exe", ".pyd", ".config") and f.is_file():
+            try:
+                os.remove(str(f) + ":Zone.Identifier")
+                cleared += 1
+            except OSError:
+                pass  # not marked, or not allowed: nothing to do
+    return cleared
+
+
 def _free_port() -> int:
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0))
@@ -115,6 +137,11 @@ def self_test() -> int:
         import itp_data  # noqa: PLC0415
         from waitress import create_server
 
+        if os.name == "nt":
+            # The native window's backend (.NET + WebView2 via pythonnet): this is what fails when the
+            # unzipped files are still marked as downloaded
+            import webview.platforms.winforms  # noqa: F401, PLC0415
+            print("window backend OK: pythonnet/.NET WinForms loaded", flush=True)
         print(f"catalog: {len(itp_app.CATALOG)} instruments", flush=True)
         port = _free_port()
         server = create_server(itp_app.server, host="127.0.0.1", port=port, threads=4)
@@ -158,6 +185,9 @@ def self_test() -> int:
 
 def main():
     _redirect_output()
+    cleared = _unblock_bundle()
+    if cleared:
+        print(f"Removed the downloaded-file mark from {cleared} bundled files", flush=True)
     if "--self-test" in sys.argv:
         sys.exit(self_test())
     # CSV export buttons and the WHOI link need these in an embedded browser

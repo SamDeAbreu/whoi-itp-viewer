@@ -38,20 +38,42 @@ jobs:
       - name: Build ITP Viewer.exe
         run: python build_exe.py
 
-      - name: Self-test the packaged app
-        shell: pwsh
-        run: |
-          $exe = "dist/ITP Viewer/ITP Viewer.exe"
-          $p = Start-Process -FilePath $exe -ArgumentList "--self-test" -Wait -PassThru
-          $log = Join-Path $HOME ".itp_viewer/desktop.log"
-          if (Test-Path $log) { Get-Content $log }
-          if ($p.ExitCode -ne 0) { throw "Packaged app self-test failed (exit code $($p.ExitCode))" }
-          $mb = [math]::Round(((Get-ChildItem "dist/ITP Viewer" -Recurse | Measure-Object Length -Sum).Sum / 1MB), 0)
-          "Packaged app size: $mb MB" | Tee-Object -Append -FilePath $env:GITHUB_STEP_SUMMARY
-
       - name: Zip
         shell: pwsh
         run: Compress-Archive -Path "dist/ITP Viewer" -DestinationPath "ITP-Viewer-windows.zip"
+
+      - name: Self-test the packaged app as a downloaded zip
+        shell: pwsh
+        run: |
+          # Unzipping a download marks every file as "from the internet" (Zone.Identifier stream), and .NET then
+          # refuses to load the DLL the app window needs. Reproduce that, then check the app's own fix.
+          Get-ChildItem "dist/ITP Viewer" -Recurse -File | ForEach-Object {
+            Set-Content -LiteralPath $_.FullName -Stream Zone.Identifier -Value "[ZoneTransfer]`r`nZoneId=3"
+          }
+          $exe = "dist/ITP Viewer/ITP Viewer.exe"
+          $log = Join-Path $HOME ".itp_viewer/desktop.log"
+          function Run-SelfTest {
+            $p = Start-Process -FilePath $exe -ArgumentList "--self-test" -Wait -PassThru
+            if (Test-Path $log) { Get-Content $log }
+            return $p.ExitCode
+          }
+
+          "--- 1) fix disabled: expected to fail like a plain unzip ---"
+          $env:ITP_VIEWER_NO_UNBLOCK = "1"
+          $code = Run-SelfTest
+          Remove-Item Env:ITP_VIEWER_NO_UNBLOCK
+          if ($code -eq 0) { "::warning::Could not reproduce the downloaded-file failure on this runner" }
+          else { "Reproduced the downloaded-file failure (exit $code) as expected" }
+
+          "--- 2) fix enabled: must pass ---"
+          $code = Run-SelfTest
+          if ($code -ne 0) { throw "Packaged app self-test failed (exit code $code)" }
+          $marked = @(Get-ChildItem "dist/ITP Viewer" -Recurse -Include *.dll | Where-Object {
+            Get-Item -LiteralPath $_.FullName -Stream Zone.Identifier -ErrorAction SilentlyContinue }).Count
+          "DLLs still marked as downloaded after start: $marked"
+
+          $mb = [math]::Round(((Get-ChildItem "dist/ITP Viewer" -Recurse | Measure-Object Length -Sum).Sum / 1MB), 0)
+          "Packaged app size: $mb MB" | Tee-Object -Append -FilePath $env:GITHUB_STEP_SUMMARY
 
       - uses: actions/upload-artifact@v4
         with:

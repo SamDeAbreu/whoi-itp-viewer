@@ -34,6 +34,11 @@ and quits when you close the window. CSV downloads and the WHOI link work as in 
 the details are in `~/.itp_viewer/desktop.log`. `python desktop.py --self-test` checks the whole stack without
 opening a window; CI runs it on the packaged `.exe`.
 
+If an older build fails with *"Failed to resolve Python.Runtime.Loader.Initialize"*, Windows is blocking the
+unzipped files because they were downloaded. Current builds unblock their own files on start. For an old copy, run
+`Get-ChildItem -Recurse "<unzipped folder>" | Unblock-File` in PowerShell, or unblock the zip before extracting it
+(right-click → Properties → **Unblock**).
+
 ## What's on screen
 
 Everything fits on one screen with no page scrolling. The top row has the sections with the profiles beside them.
