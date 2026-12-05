@@ -44,16 +44,23 @@ jobs:
 
       - name: Self-test the packaged app as a downloaded zip
         shell: pwsh
+        timeout-minutes: 12
         run: |
           # Unzipping a download marks every file as "from the internet" (Zone.Identifier stream), and .NET then
           # refuses to load the DLL the app window needs. Reproduce that, then check the app's own fix.
-          Get-ChildItem "dist/ITP Viewer" -Recurse -File | ForEach-Object {
+          # The .exe itself is left unmarked: on a real PC the user has already clicked through Windows' prompt
+          # for it, and on a headless runner that prompt would wait forever.
+          $exe = (Resolve-Path "dist/ITP Viewer/ITP Viewer.exe").Path
+          Get-ChildItem "dist/ITP Viewer" -Recurse -File | Where-Object { $_.FullName -ne $exe } | ForEach-Object {
             Set-Content -LiteralPath $_.FullName -Stream Zone.Identifier -Value "[ZoneTransfer]`r`nZoneId=3"
           }
-          $exe = "dist/ITP Viewer/ITP Viewer.exe"
           $log = Join-Path $HOME ".itp_viewer/desktop.log"
           function Run-SelfTest {
-            $p = Start-Process -FilePath $exe -ArgumentList "--self-test" -Wait -PassThru
+            # Start directly (no shell prompt) and never wait more than 5 minutes
+            $psi = [System.Diagnostics.ProcessStartInfo]::new($exe, "--self-test")
+            $psi.UseShellExecute = $false
+            $p = [System.Diagnostics.Process]::Start($psi)
+            if (-not $p.WaitForExit(300000)) { $p.Kill($true); "self-test timed out after 5 minutes"; return 124 }
             if (Test-Path $log) { Get-Content $log }
             return $p.ExitCode
           }
