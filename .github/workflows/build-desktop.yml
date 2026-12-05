@@ -60,9 +60,10 @@ jobs:
             $psi = [System.Diagnostics.ProcessStartInfo]::new($exe, "--self-test")
             $psi.UseShellExecute = $false
             $p = [System.Diagnostics.Process]::Start($psi)
-            if (-not $p.WaitForExit(300000)) { $p.Kill($true); "self-test timed out after 5 minutes"; return 124 }
-            if (Test-Path $log) { Get-Content $log }
-            return $p.ExitCode
+            # Print with Write-Host so only the exit code is returned from the function
+            if (-not $p.WaitForExit(300000)) { $p.Kill($true); Write-Host "self-test timed out after 5 minutes"; return 124 }
+            if (Test-Path $log) { Get-Content $log | ForEach-Object { Write-Host $_ } }
+            return [int]$p.ExitCode
           }
 
           "--- 1) fix disabled: expected to fail like a plain unzip ---"
